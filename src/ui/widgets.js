@@ -67,7 +67,7 @@ export function groupedList(items,withHeaders){
 export const syncLabel=()=>({off:'Solo en este dispositivo',connecting:'Conectando…',pending:'Guardando…',ok:'Sincronizado',error:'Sin conexión con el servidor'})[syncStatus()]||'';
 
 /** Movimientos del dominio con su fila HTML lista para mostrar. */
-export function movementItems(prefix,filter,q){
-  return listMovements(S(),prefix,filter,q).map(it=>Object.assign({},it,{html:it.kind==='tx'?txRow(it.ref):(it.kind==='purchase'?purRow(it.ref):payRow(it.ref))}));
+export function movementItems(prefix,filter,q,opts){
+  return listMovements(S(),prefix,filter,q,opts).map(it=>Object.assign({},it,{html:it.kind==='tx'?txRow(it.ref):(it.kind==='purchase'?purRow(it.ref):payRow(it.ref))}));
 }
 

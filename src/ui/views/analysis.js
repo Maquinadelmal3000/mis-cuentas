@@ -25,12 +25,12 @@ export function histHtml(fn){
 
 export function anSummary(c){
   const mx=Math.max(1,c.tIn,c.tOut),res=c.tIn-c.tOut;
-  const future=sum(cuotas(S()).filter(x=>x.due>c.ym&&!x.done).map(x=>x.amount));
+  const prev=[shiftYm(c.ym,-3),shiftYm(c.ym,-2),shiftYm(c.ym,-1)];
+  const avg=sum(prev.map(m=>sum(expenses(S(),m,'cuota').map(i=>i.amount))))/3;
   let h=`<div class="analysis-metrics">
     <div class="metric-card"><span>Ingresos</span><b class="pos">${fmt(c.tIn)}</b></div>
     <div class="metric-card"><span>Gastos del período</span><b class="neg">${fmt(c.tOut)}</b></div>
-    <div class="metric-card"><span>Cuotas del mes</span><b>${fmt(c.cuotasMes)}</b></div>
-    <div class="metric-card"><span>Compromisos futuros</span><b>${fmt(future)}</b></div>
+    <div class="metric-card"><span>Promedio últimos 3 meses</span><b>${fmt(avg)}</b></div>
   </div>
   <div class="block analysis-result"><div class="lbl2">Resultado de ${esc(monthOnly(c.ym))}</div><div class="big2 ${res>=0?'pos':'neg'}">${fmt(res)}</div>
     <div class="analysis-result-note">${c.tIn>0?Math.round(c.tOut/c.tIn*100)+'% de tus ingresos se destinó a gastos':'Sin ingresos registrados en el período'}</div>
@@ -38,10 +38,8 @@ export function anSummary(c){
     <div class="cl"><span>Gastos</span><b class="neg">${fmt(c.tOut)}</b></div><div class="cbar"><i class="out" style="width:${c.tOut/mx*100}%"></i></div></div></div>`;
   h+=`<div class="sh"><h2>Cómo se componen tus gastos</h2></div><div class="panel">
     <div class="row"><div class="main"><div class="t">Gastos al contado</div><div class="s">Movimientos registrados</div></div><div class="amt neg">${fmt(c.contado)}</div></div>
-    ${c.basis==='cuota'
-      ?`<div class="row"><div class="main"><div class="t">Cuotas del período</div><div class="s">Importes de las compras que vencen este mes</div></div><div class="amt neg">${fmt(c.cuotasMes)}</div></div>`
-      :`<div class="row"><div class="main"><div class="t">Compras con tarjeta</div><div class="s">Importe completo en el mes de compra</div></div><div class="amt neg">${fmt(c.compras)}</div></div>`}
-    <div class="row"><div class="main"><div class="t">Total según el criterio seleccionado</div><div class="s">${c.basis==='cuota'?'Cuotas del mes + gastos al contado':'Compras completas + gastos al contado'}</div></div><div class="amt neg">${fmt(c.tOut)}</div></div></div>`;
+    <div class="row"><div class="main"><div class="t">Cuotas de tarjetas</div><div class="s">Cuotas correspondientes a este mes</div></div><div class="amt neg">${fmt(c.cuotasMes)}</div></div>
+    <div class="row"><div class="main"><div class="t">Total de gastos del mes</div><div class="s">Gastos al contado + cuotas del mes</div></div><div class="amt neg">${fmt(c.tOut)}</div></div></div>`;
   const byDay={};c.inn.forEach(i=>byDay[i.date]=(byDay[i.date]||0)+i.amount);
   const dk=Object.keys(byDay),best=dk.slice().sort((a,b)=>byDay[b]-byDay[a])[0],topCat=groupBy(c.out)[0];
   if(dk.length||topCat){
@@ -120,17 +118,13 @@ export function anDebt(){
 }
 
 export function renderCats(){
-  const ym=view.ym,basis=view.basis;
-  const c=monthSummary(S(),ym,basis,view.catMode);
+  const ym=view.ym,basis='cuota';
+  const c=monthSummary(S(),ym,'cuota',view.catMode);
   const out=c.out,inn=c.inn;
-  let h=head('Análisis')+pill()+tabsHtml(view.an,[['sum','Resumen'],['cat','Categorías'],['evo','Evolución'],['debt','Deudas']],'an');
-  if(view.an==='debt')h+=anDebt();
-  else{
-    h+=`<div class="seg sm wide" role="group" aria-label="Cómo contar las compras con tarjeta"><button data-act="basis" data-id="cuota" aria-pressed="${basis==='cuota'}">Cuotas del mes</button><button data-act="basis" data-id="total" aria-pressed="${basis==='total'}">Compra completa</button></div>
-    <div class="hint" style="margin:6px 2px 14px">${basis==='cuota'?'Las compras con tarjeta cuentan por la cuota que te toca pagar este mes.':'Las compras con tarjeta cuentan completas, en el mes en que las hiciste.'}</div>`;
-    if(!inn.length&&!out.length)h+=`<div class="panel"><div class="empty">Este mes aún no tiene movimientos, así que no hay gráficos para mostrar.<div style="margin-top:14px"><button class="btn sm" data-act="sample">Ver con datos de ejemplo</button></div></div></div>`;
-    else h+=view.an==='sum'?anSummary(c):(view.an==='cat'?anCats(c):anEvo(c));
-  }
+  let h=head('Análisis')+pill()+tabsHtml(view.an,[['sum','Resumen'],['cat','Categorías'],['evo','Evolución']],'an');
+  h+=`<div class="hint" style="margin:6px 2px 14px">Los gastos incluyen compras al contado y cuotas correspondientes al mes. La deuda futura se consulta en Tarjetas.</div>`;
+  if(!inn.length&&!out.length)h+=`<div class="panel"><div class="empty">Este mes aún no tiene movimientos, así que no hay gráficos para mostrar.<div style="margin-top:14px"><button class="btn sm" data-act="sample">Ver con datos de ejemplo</button></div></div></div>`;
+  else h+=view.an==='sum'?anSummary(c):(view.an==='cat'?anCats(c):anEvo(c));
   $app.innerHTML=h;
 }
 

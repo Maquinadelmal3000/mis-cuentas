@@ -318,3 +318,14 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 .legend span:nth-child(4)::before{background:#E5A900}
 @media(max-width:370px){.stats3{gap:5px;padding-left:12px;padding-right:12px}.stats3 .v{font-size:14px}.stats3 .l{font-size:11px}.purchase-installment{font-size:20px}}
 .stats3 .v{overflow-wrap:anywhere;line-height:1.15}
+
+/* Filtros compactos de Movimientos */
+.list-filter-panel{margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:0 12px}
+.list-filter-panel summary{cursor:pointer;list-style:none;padding:12px 2px;font-weight:650}
+.list-filter-panel summary::-webkit-details-marker{display:none}
+.list-filter-panel summary:after{content:'＋';float:right;color:var(--muted)}
+.list-filter-panel[open] summary:after{content:'−'}
+.list-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 0 12px}
+.list-filter-grid label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.list-filter-grid select{width:100%;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 8px;font-size:13px;color:var(--ink)}
+@media(min-width:600px){.list-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

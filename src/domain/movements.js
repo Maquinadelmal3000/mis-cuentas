@@ -9,7 +9,7 @@ import { cardName, catOf, pLabel } from './accessors.js';
  * @returns {{date:string,kind:'tx'|'purchase'|'payment',ref:object,net:number,inc:number,out:number,q:string}[]}
  *   net = efecto en la plata del día (las compras con tarjeta no la afectan hasta que se pagan sus cuotas).
  */
-export function listMovements(state, prefix, filter, q) {
+export function listMovements(state, prefix, filter, q, opts = {}) {
   const items = [], ql = (q || '').trim().toLowerCase();
   const add = (it, text) => { it.q = text.toLowerCase(); items.push(it); };
   if (filter !== 'card') state.tx.forEach(t => {
@@ -22,5 +22,11 @@ export function listMovements(state, prefix, filter, q) {
     state.purchases.forEach(p => { if (p.date.startsWith(prefix)) add({ date: p.date, kind: 'purchase', ref: p, net: 0, inc: 0, out: 0 }, pLabel(p) + ' ' + catOf(p) + ' ' + cardName(state, p.cardId)); });
     cuotas(state).forEach(c => { if (c.paid && c.paid.startsWith(prefix)) add({ date: c.paid, kind: 'payment', ref: c, net: -c.amount, inc: 0, out: c.amount }, 'pago cuota ' + pLabel(c.p) + ' ' + cardName(state, c.p.cardId)); });
   }
-  return items.filter(i => !ql || i.q.includes(ql)).sort((a, b) => b.date.localeCompare(a.date));
+  let result = items.filter(i => !ql || i.q.includes(ql));
+  if (opts.category && opts.category !== 'all') result = result.filter(i => (i.kind === 'tx' ? i.ref.cat : i.kind === 'purchase' ? catOf(i.ref) : catOf(i.ref.p)) === opts.category);
+  if (opts.type === 'income') result = result.filter(i => i.kind === 'tx' && i.ref.type === 'in');
+  if (opts.type === 'expense') result = result.filter(i => (i.kind === 'tx' && i.ref.type === 'out') || i.kind === 'purchase' || i.kind === 'payment');
+  if (opts.method === 'card') result = result.filter(i => i.kind === 'purchase' || i.kind === 'payment');
+  if (opts.method === 'cash') result = result.filter(i => i.kind === 'tx' && i.ref.type === 'out');
+  return result.sort((a, b) => opts.sort === 'old' ? a.date.localeCompare(b.date) : opts.sort === 'low' ? (a.ref.amount || a.ref.total || a.ref.amount)- (b.ref.amount || b.ref.total || b.ref.amount) : opts.sort === 'high' ? (b.ref.amount || b.ref.total || 0)-(a.ref.amount || a.ref.total || 0) : b.date.localeCompare(a.date));
 }

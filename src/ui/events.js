@@ -30,6 +30,7 @@ function onInput(e){
 
 function onChange(e){
   const id=e.target.id,s=e.target.dataset&&e.target.dataset.set;
+  if(id.startsWith('list-')){const map={'list-period':'listPeriod','list-type':'listType','list-cat':'listCat','list-method':'listMethod','list-status':'listStatus','list-sort':'listSort'};view[map[id]]=e.target.value;const bx=document.getElementById('listbox');if(bx)bx.innerHTML=listBoxHtml();return;}
   if(id==='bk-file'){handleBackupFile(e.target);return;}
   if(id==='f-tpl'){if(e.target.value)actions.usetpl({id:e.target.value});return;}
   if(id==='cal-m'||id==='cal-y'){const g=x=>document.getElementById(x);view.calYm=g('cal-y').value+'-'+pad(Number(g('cal-m').value));render();return;}

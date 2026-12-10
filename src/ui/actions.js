@@ -68,6 +68,7 @@ export const actions={
   prev(){view.ym=shiftYm(view.ym,-1);ui.armPay=null;render();},
   next(){view.ym=shiftYm(view.ym,1);ui.armPay=null;render();},
   filter({id}){view.filter=id;render();},
+  resetlistfilters(){view.listPeriod='month';view.listType='all';view.listCat='all';view.listMethod='all';view.listStatus='all';view.listSort='recent';view.q='';render();},
   catmode({id}){view.catMode=id;render();},
   basis({id}){view.basis=id;render();},
   dim({id}){view.dim=id;render();},

@@ -1,11 +1,11 @@
 /** Pantalla Tarjetas: resumen, meses y compras. */
 import { monthInstallments } from '../../domain/calendar.js';
 import { KINDS } from '../../config/constants.js';
-import { cardName, cardOf, pLabel } from '../../domain/accessors.js';
+import { cardName, cardOf, catOf, pLabel } from '../../domain/accessors.js';
 import { fixedFor } from '../../domain/cash.js';
-import { cardStats, cuotas, isManual, purchaseProgress } from '../../domain/installments.js';
+import { cardStats, cuotas, isManual, purchaseProgress, purchaseRemaining } from '../../domain/installments.js';
 import { S, ui, view } from '../ctx.js';
-import { $app } from '../dom.js';
+import { $app, openSheet } from '../dom.js';
 import { ICON } from '../icons.js';
 import { head, kindColor, pill, tabsHtml } from '../widgets.js';
 import { curYm, dayShort, monthName, monthOnly, monthShort, pad, shiftYm } from '../../utils/dates.js';
@@ -26,9 +26,9 @@ export function cardsSummary(all){
     const st=cardStats(S(),cd.id,ym);
     h+=`<div class="block card" style="--kc:${kindColor(cd.kind)};margin-top:12px">
       <button class="chead" data-act="cdet" data-id="${cd.id}"><span class="cn">${esc(cd.name)}<small>${KINDS[cd.kind]}</small></span><span class="debt">debes <b class="neg">${fmt(st.pending)}</b> ›</span></button>
-      <div class="stats3"><div><div class="v neg">${fmt(st.spentMonth)}</div><div class="l">Gastado en ${esc(monthOnly(ym))}</div></div>
+      <div class="stats3"><div><div class="v neg">${fmt(st.spentMonth)}</div><div class="l">Gastado este mes</div></div>
       <div><div class="v neg">${fmt(st.dueMonth)}</div><div class="l">Cuotas del mes</div></div>
-      <div><div class="v neg">${fmt(st.spentTotal)}</div><div class="l">Gastado en total</div></div></div>
+      <div><div class="v neg">${fmt(st.pendingFuture)}</div><div class="l">Cuotas pendientes futuras</div></div></div>
       ${isManual(S())&&st.pendingUpTo>0?`<div style="padding:0 16px 14px"><button class="btn sm ${ui.armPay===cd.id?'':'alt'}" data-act="paycard" data-id="${cd.id}">${ui.armPay===cd.id?'¿Confirmar pago?':'Pagar '+fmt(st.pendingUpTo)+' hasta '+esc(monthShort(ym))}</button></div>`:''}</div>`;
   });
   h+=`<button class="btn alt block" data-act="newcard">+ Agregar tarjeta</button>`;
@@ -64,15 +64,63 @@ export function cardsMonths(all,pend){
   return h+`</div>`;
 }
 
+export function openCardFilters(){
+  openSheet(`<h2>Filtrar y ordenar compras</h2>
+    <div class="field"><label for="card-sort">Ordenar por</label><select class="inp" id="card-sort">
+      <option value="recent" ${view.cSort==='recent'?'selected':''}>Más recientes</option>
+      <option value="oldest" ${view.cSort==='oldest'?'selected':''}>Más antiguos</option>
+      <option value="installment" ${view.cSort==='installment'?'selected':''}>Mayor cuota mensual</option>
+      <option value="total" ${view.cSort==='total'?'selected':''}>Mayor importe de compra</option>
+      <option value="remaining" ${view.cSort==='remaining'?'selected':''}>Más cuotas pendientes</option>
+      <option value="card" ${view.cSort==='card'?'selected':''}>Por tarjeta</option>
+    </select></div>
+    <div class="field"><label for="card-group">Agrupar por</label><select class="inp" id="card-group">
+      <option value="none" ${view.cGroup==='none'?'selected':''}>Sin agrupación</option>
+      <option value="card" ${view.cGroup==='card'?'selected':''}>Tarjeta</option>
+      <option value="month" ${view.cGroup==='month'?'selected':''}>Mes de primera cuota</option>
+      <option value="category" ${view.cGroup==='category'?'selected':''}>Categoría</option>
+    </select></div>
+    <div class="field"><label for="card-status">Estado</label><select class="inp" id="card-status">
+      <option value="all" ${view.cStatus==='all'?'selected':''}>Todas</option>
+      <option value="pending" ${view.cStatus==='pending'?'selected':''}>Pendientes en el mes</option>
+      <option value="paid" ${view.cStatus==='paid'?'selected':''}>Completamente pagadas</option>
+      <option value="active" ${view.cStatus==='active'?'selected':''}>Activas (con saldo)</option>
+    </select></div>
+    <div class="actions"><button class="btn alt" data-act="resetcardfilters">Restablecer</button><button class="btn" data-act="applycardfilters">Aplicar filtros</button></div>`);
+}
+
+function purchaseGroup(p){
+  if(view.cGroup==='card')return cardName(S(),p.cardId);
+  if(view.cGroup==='month')return monthOnly(p.first);
+  if(view.cGroup==='category')return catOf(p)||'Sin categoría';
+  return '';
+}
+
 export function cardsBuys(){
   if(view.cf!=='all'&&!cardOf(S(),view.cf))view.cf='all';
-  let h=`<div class="filters" role="group" aria-label="Filtrar por tarjeta"><button class="chip" aria-pressed="${view.cf==='all'}" data-act="cf" data-id="all">Todas</button>${S().cards.map(c=>`<button class="chip" aria-pressed="${view.cf===c.id}" data-act="cf" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>`;
-  const ps=S().purchases.filter(p=>view.cf==='all'||p.cardId===view.cf).sort((a,b)=>b.date.localeCompare(a.date));
-  if(!ps.length)return h+`<div class="panel"><div class="empty">Aún no registras compras con tarjeta.</div></div>`;
-  h+=`<div class="panel">`;
-  ps.forEach(p=>{const paidN=purchaseProgress(S(),p);
-    h+=`<button class="row" data-act="dpur" data-id="${p.id}"><span class="ico out">${ICON.card}</span><div class="main"><div class="t">${esc(pLabel(p))}</div><div class="s">${esc(cardName(S(),p.cardId))} · ${esc(dayShort(p.date))} · ${paidN}/${p.n} cuotas pagadas</div><div class="bar"><i style="width:${paidN/p.n*100}%"></i></div></div><div class="amt neg">${fmt(p.total)}</div></button>`;});
-  return h+`</div>`;
+  let h=`<div class="buy-toolbar"><div class="filters" role="group" aria-label="Filtrar por tarjeta"><button class="chip" aria-pressed="${view.cf==='all'}" data-act="cf" data-id="all">Todas</button>${S().cards.map(c=>`<button class="chip" aria-pressed="${view.cf===c.id}" data-act="cf" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div><button class="iconbtn" data-act="openCardFilters" aria-label="Filtrar y ordenar">${ICON.set}</button></div>`;
+  let ps=S().purchases.filter(p=>view.cf==='all'||p.cardId===view.cf).map(p=>{
+    const all=cuotas(S()).filter(c=>c.p.id===p.id),paidN=all.filter(c=>c.done).length,remaining=purchaseRemaining(S(),p),dueNow=all.some(c=>c.due<=view.ym&&!c.done);
+    return {p,all,paidN,remaining,dueNow,pendingN:all.filter(c=>!c.done).length};
+  });
+  if(view.cStatus==='paid')ps=ps.filter(x=>x.remaining<=0);
+  if(view.cStatus==='active')ps=ps.filter(x=>x.remaining>0);
+  if(view.cStatus==='pending')ps=ps.filter(x=>x.dueNow);
+  const cmp={recent:(a,b)=>b.p.date.localeCompare(a.p.date),oldest:(a,b)=>a.p.date.localeCompare(b.p.date),installment:(a,b)=>b.p.inst-a.p.inst,total:(a,b)=>b.p.total-a.p.total,remaining:(a,b)=>b.pendingN-a.pendingN,card:(a,b)=>cardName(S(),a.p.cardId).localeCompare(cardName(S(),b.p.cardId))};
+  ps.sort(cmp[view.cSort]||cmp.recent);
+  if(!ps.length)return h+`<div class="panel"><div class="empty">No hay compras que coincidan con estos filtros.</div></div>`;
+  const renderPurchase=x=>`<button class="purchase-card" data-act="dpur" data-id="${x.p.id}">
+    <div class="purchase-top"><div class="purchase-title">${esc(pLabel(x.p))}</div><span class="status ${x.remaining<=0?'paid':x.dueNow?'pending':'active'}">${x.remaining<=0?'Pagada':x.dueNow?'Pendiente':'Activa'}</span></div>
+    <div class="purchase-meta">${esc(cardName(S(),x.p.cardId))} · ${esc(catOf(x.p)||'Sin categoría')} · ${esc(dayShort(x.p.date))}</div>
+    <div class="purchase-values"><div><b class="purchase-installment">${fmt(x.p.inst)}</b><small>Cuota mensual</small></div><div class="purchase-count"><b>${x.paidN} de ${x.p.n}</b><small>${fmt(x.p.total)} total</small></div></div>
+    <div class="bar"><i style="width:${x.p.n?x.paidN/x.p.n*100:0}%"></i></div>
+  </button>`;
+  if(view.cGroup==='none')h+=`<div class="purchase-list">${ps.map(renderPurchase).join('')}</div>`;
+  else{
+    const groups=new Map();ps.forEach(x=>{const k=purchaseGroup(x.p);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);});
+    for(const [name,items] of groups)h+=`<div class="sh"><h2>${esc(name)}</h2><span class="tag">${items.length}</span></div><div class="purchase-list">${items.map(renderPurchase).join('')}</div>`;
+  }
+  return h;
 }
 
 /** Calendario de cuotas: todas las cuotas de un mes, de todas las tarjetas o de una. */

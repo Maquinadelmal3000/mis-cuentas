@@ -67,6 +67,7 @@ export function cardStats(state, id, ym) {
     spentMonth: sum(ps.filter(p => p.date.startsWith(ym)).map(p => p.total)),
     spentTotal: sum(ps.map(p => p.total)),
     dueMonth: sum(cs.filter(c => c.due === ym).map(c => c.amount)),
+    pendingFuture: sum(cs.filter(c => c.due > ym && !c.done).map(c => c.amount)),
     pending: sum(cs.filter(c => !c.done).map(c => c.amount)),
     paidTotal: sum(cs.filter(c => c.done).map(c => c.amount)),
     pendingUpTo: sum(cs.filter(c => !c.done && c.due <= ym).map(c => c.amount))

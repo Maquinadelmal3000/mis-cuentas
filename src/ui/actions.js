@@ -9,6 +9,7 @@ import { defFirst, isDraftDirty, openAdd, openEditPur, openEditTx, readDraft, re
 import { openCatDetail, openGroupDetail } from './views/analysis.js';
 import { downloadBackup, openBackup } from './views/backup.js';
 import { openCardDetail, openDueList, openNewCard, openPurchase, openTx } from './views/details.js';
+import { openCardFilters } from './views/cards.js';
 import { openSetup, renderSettings } from './views/settings.js';
 import { openSavingEdit, saveSavingEdit, toggleSavingMonth, selectSavingAll, changeSavingVisibleCount } from './views/savings.js';
 import { curYm, monthName, shiftYm } from '../utils/dates.js';
@@ -73,6 +74,9 @@ export const actions={
   an({id}){view.an=id;render();},
   ct({id}){view.ct=id;render();},
   cf({id}){view.cf=id;render();},
+  openCardFilters(){openCardFilters();},
+  applycardfilters(){view.cSort=$('card-sort').value;view.cGroup=$('card-group').value;view.cStatus=$('card-status').value;closeSheet();render();},
+  resetcardfilters(){view.cSort='recent';view.cGroup='none';view.cStatus='all';closeSheet();render();},
   cm({id}){view.cm=id;render();},
   calprev(){view.calYm=shiftYm(view.calYm||curYm(),-1);render();},
   calnext(){view.calYm=shiftYm(view.calYm||curYm(),1);render();},

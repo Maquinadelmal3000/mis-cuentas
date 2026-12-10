@@ -6,7 +6,7 @@ import { S, ui, view } from '../ctx.js';
 import { openSheet } from '../dom.js';
 import { ICON } from '../icons.js';
 import { cuotaRow } from '../widgets.js';
-import { dayLong, dayShort, monthName } from '../../utils/dates.js';
+import { dayLong, dayShort, monthName, monthOnly } from '../../utils/dates.js';
 import { esc, fmt } from '../../utils/format.js';
 import { sum } from '../../utils/math.js';
 
@@ -26,10 +26,15 @@ export function openCardDetail(id){
   const list=[...ms].sort();
   const pp=ps.map(p=>{const ex=cs.filter(c=>c.p.id===p.id),pe=ex.filter(c=>!c.done);return {p,left:sum(pe.map(c=>c.amount)),paidN:ex.length-pe.length,pendN:pe.length};}).filter(x=>x.pendN>0).sort((a,b)=>b.left-a.left);
   const debtSec=pp.length?`<section style="margin-top:18px"><h2>Compras con deuda</h2><div class="panel">${pp.map(x=>`<button class="row" data-act="dpur" data-id="${x.p.id}"><span class="ico out">${ICON.card}</span><div class="main"><div class="t">${esc(pLabel(x.p))}</div><div class="s">${x.paidN}/${x.p.n} cuotas pagadas · ${esc(dayShort(x.p.date))}</div><div class="bar"><i style="width:${x.paidN/x.p.n*100}%"></i></div></div><div style="text-align:right"><div class="amt neg">${fmt(x.left)}</div><div style="font-size:12px;color:var(--muted)">por pagar</div></div></button>`).join('')}</div></section>`:'';
-  let h=`<h2>${esc(cd.name)}</h2><div class="panel">
-    <div class="row"><div class="main"><div class="t">Gastado en total</div><div class="s">${ps.length} compra${ps.length===1?'':'s'}</div></div><div class="amt neg">${fmt(s.spentTotal)}</div></div>
-    <div class="row"><div class="main"><div class="t">Ya pagado</div></div><div class="amt neg">${fmt(s.paidTotal)}</div></div>
-    <div class="row"><div class="main"><div class="t">${cd.kind==='papa'?'Por devolver a papá':'Falta por pagar'}</div></div><div class="amt neg">${fmt(s.pending)}</div></div></div>
+  const latest=ps.map(p=>p.date).sort().at(-1)||null;
+  const upcoming=cs.filter(c=>c.due>view.ym&&!c.done).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,4);
+  const progress=s.pending+s.paidTotal>0?s.paidTotal/(s.pending+s.paidTotal)*100:0;
+  let h=`<h2>${esc(cd.name)}</h2>
+  <div class="block card-detail-hero"><div class="lbl2">${cd.kind==='papa'?'Deuda pendiente con papá':'Deuda pendiente de la tarjeta'}</div><div class="big2 neg">${fmt(s.pending)}</div>
+    <div class="gauge"><i class="ok" style="width:${progress}%"></i></div><div class="gnote">Pagado ${progress.toFixed(0)}% (${fmt(s.paidTotal)}) · pendiente ${fmt(s.pending)}</div></div>
+  <div class="stats3 detail-stats"><div><div class="v neg">${fmt(s.spentMonth)}</div><div class="l">Gastado este mes</div></div><div><div class="v neg">${fmt(s.dueMonth)}</div><div class="l">Cuotas del mes</div></div><div><div class="v neg">${fmt(s.pendingFuture)}</div><div class="l">Cuotas pendientes futuras</div></div></div>
+  <div class="detail-mini-grid"><div class="panel pad"><div class="s">Compras activas</div><b>${pp.length}</b></div><div class="panel pad"><div class="s">Última compra</div><b>${latest?esc(dayShort(latest)):'—'}</b></div></div>
+  ${upcoming.length?`<section style="margin-top:18px"><div class="sh"><h2>Próximas cuotas</h2></div><div class="panel">${upcoming.map(c=>`<button class="row" data-act="dpur" data-id="${c.p.id}"><div class="main"><div class="t" style="text-transform:capitalize">${esc(monthOnly(c.due))}</div><div class="s">${esc(pLabel(c.p))} · cuota ${c.i+1} de ${c.p.n}</div></div><div class="amt neg">${fmt(c.amount)}</div></button>`).join('')}</div></section>`:''}
   ${debtSec}<section style="margin-top:18px"><h2>Mes a mes</h2><div class="panel">`;
   if(!list.length)h+=`<div class="empty">Esta tarjeta aún no tiene compras.</div>`;
   list.forEach(m=>{

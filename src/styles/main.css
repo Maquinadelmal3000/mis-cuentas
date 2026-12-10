@@ -269,3 +269,52 @@ textarea.inp{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,mono
 
 .saving-more{display:flex;justify-content:center;margin:12px 0 18px}
 .saving-more .btn{width:100%;max-width:340px}
+
+
+/* Rediseño mobile-first de Análisis y seguimiento de Tarjetas */
+.analysis-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 12px}
+.metric-card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:5px}
+.metric-card span{font-size:12px;color:var(--muted)}
+.metric-card b{font-family:var(--head);font-size:clamp(16px,4.6vw,21px);font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.analysis-result{margin-top:0}
+.analysis-result-note{font-size:13px;color:var(--muted);margin:-2px 0 12px}
+.buy-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.buy-toolbar .filters{flex:1;min-width:0;margin:0 -4px 0 0;padding:0 0 6px}
+.buy-toolbar .iconbtn{width:42px;height:42px;border-radius:14px}
+.purchase-list{display:grid;gap:10px;margin:8px 0 14px}
+.purchase-card{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.purchase-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.purchase-title{font-weight:700;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.purchase-meta{font-size:12px;color:var(--muted);margin:3px 0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{flex:none;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;background:var(--surface2);color:var(--muted)}
+.status.paid{background:var(--in-bg);color:var(--in)}
+.status.pending{background:var(--out-bg);color:var(--out)}
+.status.active{background:var(--surface2);color:var(--ink)}
+.purchase-values{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:9px}
+.purchase-values>div{display:flex;flex-direction:column;min-width:0}
+.purchase-installment{font-family:var(--head);font-size:23px;line-height:1.1;color:var(--in);font-weight:800;font-variant-numeric:tabular-nums}
+.purchase-values small{font-size:12px;color:var(--muted)}
+.purchase-count{text-align:right}
+.purchase-count b{font-family:var(--head);font-size:16px}
+.purchase-card .bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden}
+.purchase-card .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.detail-stats{padding:12px 0;margin:0}
+.detail-stats .v{font-size:clamp(14px,3.7vw,18px);overflow-wrap:anywhere}
+.detail-mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.detail-mini-grid .panel{border-radius:15px}
+.detail-mini-grid .s{font-size:12px;color:var(--muted)}
+.detail-mini-grid b{display:block;font-family:var(--head);font-size:18px;margin-top:3px}
+.card-detail-hero{margin-bottom:4px}
+.evo-trend .bars{gap:2px}
+.evo-trend .bars i{width:7px}
+.evo-trend .bars .evo-purchase{background:#9B72D0}
+.evo-trend .bars .evo-due{background:#E5A900}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:11px;color:var(--muted);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.legend span:nth-child(1)::before{background:var(--in)}
+.legend span:nth-child(2)::before{background:var(--out)}
+.legend span:nth-child(3)::before{background:#9B72D0}
+.legend span:nth-child(4)::before{background:#E5A900}
+@media(max-width:370px){.stats3{gap:5px;padding-left:12px;padding-right:12px}.stats3 .v{font-size:14px}.stats3 .l{font-size:11px}.purchase-installment{font-size:20px}}
+.stats3 .v{overflow-wrap:anywhere;line-height:1.15}

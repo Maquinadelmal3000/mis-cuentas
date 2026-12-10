@@ -3,6 +3,7 @@ import { KINDS, PALETTE } from '../../config/constants.js';
 import { groupOf } from '../../domain/accessors.js';
 import { accumulatedSum, expenses, groupBy, ingresos } from '../../domain/reports.js';
 import { cardDebts, monthSummary } from '../../domain/summary.js';
+import { cuotas } from '../../domain/installments.js';
 import { S, view } from '../ctx.js';
 import { $app, openSheet } from '../dom.js';
 import { ICON } from '../icons.js';
@@ -24,22 +25,30 @@ export function histHtml(fn){
 
 export function anSummary(c){
   const mx=Math.max(1,c.tIn,c.tOut),res=c.tIn-c.tOut;
-  let h=`<div class="block"><div class="lbl2">Resultado de ${esc(monthOnly(c.ym))}</div><div class="big2 ${res>=0?'pos':'neg'}" style="font-size:38px">${fmt(res)}</div>
+  const future=sum(cuotas(S()).filter(x=>x.due>c.ym&&!x.done).map(x=>x.amount));
+  let h=`<div class="analysis-metrics">
+    <div class="metric-card"><span>Ingresos</span><b class="pos">${fmt(c.tIn)}</b></div>
+    <div class="metric-card"><span>Gastos del período</span><b class="neg">${fmt(c.tOut)}</b></div>
+    <div class="metric-card"><span>Cuotas del mes</span><b>${fmt(c.cuotasMes)}</b></div>
+    <div class="metric-card"><span>Compromisos futuros</span><b>${fmt(future)}</b></div>
+  </div>
+  <div class="block analysis-result"><div class="lbl2">Resultado de ${esc(monthOnly(c.ym))}</div><div class="big2 ${res>=0?'pos':'neg'}">${fmt(res)}</div>
+    <div class="analysis-result-note">${c.tIn>0?Math.round(c.tOut/c.tIn*100)+'% de tus ingresos se destinó a gastos':'Sin ingresos registrados en el período'}</div>
     <div class="cmp"><div class="cl"><span>Ingresos</span><b class="pos">${fmt(c.tIn)}</b></div><div class="cbar"><i class="in" style="width:${c.tIn/mx*100}%"></i></div>
     <div class="cl"><span>Gastos</span><b class="neg">${fmt(c.tOut)}</b></div><div class="cbar"><i class="out" style="width:${c.tOut/mx*100}%"></i></div></div></div>`;
   h+=`<div class="sh"><h2>Cómo se componen tus gastos</h2></div><div class="panel">
-    <div class="row"><div class="main"><div class="t">Gastos al contado</div><div class="s">Efectivo y débito</div></div><div class="amt neg">${fmt(c.contado)}</div></div>
+    <div class="row"><div class="main"><div class="t">Gastos al contado</div><div class="s">Movimientos registrados</div></div><div class="amt neg">${fmt(c.contado)}</div></div>
     ${c.basis==='cuota'
-      ?`<div class="row"><div class="main"><div class="t">Cuotas de tarjeta</div><div class="s">${c.tIn>0?Math.round(c.cuotasMes/c.tIn*100)+'% de tus ingresos · ':''}ya pagaste ${fmt(c.pagadas)}</div></div><div class="amt neg">${fmt(c.cuotasMes)}</div></div>`
-      :`<div class="row"><div class="main"><div class="t">Compras con tarjeta</div><div class="s">Hechas este mes, se pagan en cuotas</div></div><div class="amt neg">${fmt(c.compras)}</div></div>`}
-    <div class="row"><div class="main"><div class="t">Total de gastos</div></div><div class="amt neg">${fmt(c.tOut)}</div></div></div>`;
+      ?`<div class="row"><div class="main"><div class="t">Cuotas del período</div><div class="s">Importes de las compras que vencen este mes</div></div><div class="amt neg">${fmt(c.cuotasMes)}</div></div>`
+      :`<div class="row"><div class="main"><div class="t">Compras con tarjeta</div><div class="s">Importe completo en el mes de compra</div></div><div class="amt neg">${fmt(c.compras)}</div></div>`}
+    <div class="row"><div class="main"><div class="t">Total según el criterio seleccionado</div><div class="s">${c.basis==='cuota'?'Cuotas del mes + gastos al contado':'Compras completas + gastos al contado'}</div></div><div class="amt neg">${fmt(c.tOut)}</div></div></div>`;
   const byDay={};c.inn.forEach(i=>byDay[i.date]=(byDay[i.date]||0)+i.amount);
   const dk=Object.keys(byDay),best=dk.slice().sort((a,b)=>byDay[b]-byDay[a])[0],topCat=groupBy(c.out)[0];
   if(dk.length||topCat){
     h+=`<div class="sh"><h2>Datos útiles</h2></div><div class="panel">`;
     if(dk.length)h+=`<div class="row"><div class="main"><div class="t">Promedio por día con ingresos</div><div class="s">${dk.length} día${dk.length>1?'s':''} con ingresos</div></div><div class="amt pos">${fmt(c.tIn/dk.length)}</div></div>
       <div class="row"><div class="main"><div class="t">Mejor día</div><div class="s">${esc(cap(dayLong(best)))}</div></div><div class="amt pos">${fmt(byDay[best])}</div></div>`;
-    if(topCat)h+=`<div class="row"><div class="main"><div class="t">Categoría que más pesa</div><div class="s">${esc(topCat[0])} · ${Math.round(topCat[1]/c.tOut*100)}% de tus gastos</div></div><div class="amt neg">${fmt(topCat[1])}</div></div>`;
+    if(topCat)h+=`<div class="row"><div class="main"><div class="t">Categoría que más pesa</div><div class="s">${esc(topCat[0])} · ${Math.round(topCat[1]/Math.max(1,c.tOut)*100)}% de tus gastos</div></div><div class="amt neg">${fmt(topCat[1])}</div></div>`;
     h+=`</div>`;
   }
   return h;
@@ -73,12 +82,12 @@ export function anEvo(c){
   h+=`</div><div class="axis"><span>1</span><span>${Math.round(nd/2)}</span><span>${nd}</span></div>${avg>0?`<div class="note">La línea punteada es tu promedio por día con ingresos: <b class="pos">${fmt(avg)}</b></div>`:''}</div>`;
 
   const months=[];for(let i=5;i>=0;i--)months.push(shiftYm(ym,-i));
-  const data=months.map(m=>({m,a:sum(ingresos(S(),m).map(i=>i.amount)),b:sum(expenses(S(),m,c.basis).map(i=>i.amount))}));
-  const mm=Math.max(1,...data.map(d=>Math.max(d.a,d.b))),cur=data[5].b,prev=data[4].b;
-  const delta=prev>0?Math.round((cur-prev)/prev*100):null;
-  h+=`<div class="sh"><h2>Últimos 6 meses</h2></div><div class="panel pad"><div class="trend">`;
-  data.forEach(d=>{h+=`<div class="m"><div class="bars"><i class="a" style="height:${d.a/mm*100}%"></i><i class="b" style="height:${d.b/mm*100}%"></i></div><small>${esc(monthShort(d.m))}</small></div>`;});
-  h+=`</div><div class="legend"><span>Ingresos</span><span>Gastos</span></div>${delta!==null?`<div class="note">Tus gastos de ${esc(monthOnly(ym))} son ${Math.abs(delta)}% ${delta>=0?'más':'menos'} que los de ${esc(monthOnly(months[4]))}.</div>`:''}</div>`;
+  const allCuotas=cuotas(S());
+  const data=months.map(m=>({m,income:sum(ingresos(S(),m).map(i=>i.amount)),cash:sum(S().tx.filter(t=>t.type==='out'&&t.date.startsWith(m)).map(t=>t.amount)),purchases:sum(S().purchases.filter(p=>p.date.startsWith(m)).map(p=>p.total)),scheduled:sum(allCuotas.filter(x=>x.due===m).map(x=>x.amount))}));
+  const mm=Math.max(1,...data.map(d=>Math.max(d.income,d.cash,d.purchases,d.scheduled)));
+  h+=`<div class="sh"><h2>Últimos 6 meses</h2></div><div class="panel pad"><div class="trend evo-trend">`;
+  data.forEach(d=>{h+=`<div class="m"><div class="bars"><i class="a" style="height:${d.income/mm*100}%"></i><i class="b" style="height:${d.cash/mm*100}%"></i><i class="evo-purchase" style="height:${d.purchases/mm*100}%"></i><i class="evo-due" style="height:${d.scheduled/mm*100}%"></i></div><small>${esc(monthShort(d.m))}</small></div>`;});
+  h+=`</div><div class="legend"><span>Ingresos</span><span>Salidas registradas</span><span>Compras completas</span><span>Cuotas programadas</span></div><div class="note">Cada serie se muestra por separado: las compras completas y sus cuotas no se suman entre sí.</div></div>`;
 
   const top=c.out.slice().sort((a,b)=>b.amount-a.amount).slice(0,5);
   if(top.length)h+=`<div class="sh"><h2>Mayores gastos del mes</h2></div><div class="panel">${top.map(i=>`<div class="row"><span class="ico out">${ICON.up}</span><div class="main"><div class="t">${esc(i.label)}</div><div class="s">${esc(i.cat)} · ${esc(i.when)} · ${esc(i.sub)}</div></div><div class="amt neg">${fmt(i.amount)}</div></div>`).join('')}</div>`;

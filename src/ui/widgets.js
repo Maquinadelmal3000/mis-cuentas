@@ -36,8 +36,8 @@ export function payRow(c){
 
 export function purRow(p){
   return `<button class="row" data-act="dpur" data-id="${p.id}"><span class="ico out">${ICON.card}</span>
-  <div class="main"><div class="t">${esc(pLabel(p))}</div><div class="s">${esc(cardName(S(),p.cardId))} · ${p.n} cuota${p.n>1?'s':''} de ${fmt(p.inst)}</div></div>
-  <div class="amt neg">${fmt(p.total)}</div></button>`;
+  <div class="main"><div class="t">${esc(pLabel(p))}</div><div class="s" style="white-space:normal">${esc(cardName(S(),p.cardId))} · ${p.n} cuota${p.n>1?'s':''}${p.n>1?' · total '+fmt(p.total):''}</div></div>
+  <div class="amt neg">${fmt(p.inst)}</div></button>`;
 }
 
 export function cuotaRow(c){

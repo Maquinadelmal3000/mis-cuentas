@@ -29,5 +29,6 @@ export function listMovements(state, prefix, filter, q, opts = {}) {
   if (opts.type === 'expense') result = result.filter(i => (i.kind === 'tx' && i.ref.type === 'out') || i.kind === 'purchase' || i.kind === 'payment');
   if (opts.method === 'card') result = result.filter(i => i.kind === 'purchase' || i.kind === 'payment');
   if (opts.method === 'cash') result = result.filter(i => i.kind === 'tx' && i.ref.type === 'out' && !isCardSettlement(i.ref));
-  return result.sort((a, b) => opts.sort === 'old' ? a.date.localeCompare(b.date) : opts.sort === 'low' ? (a.ref.amount || a.ref.total || a.ref.amount)- (b.ref.amount || b.ref.total || b.ref.amount) : opts.sort === 'high' ? (b.ref.amount || b.ref.total || 0)-(a.ref.amount || a.ref.total || 0) : b.date.localeCompare(a.date));
+  const amt = it => it.kind === 'purchase' ? (it.ref.inst || 0) : (it.ref.amount || 0);
+  return result.sort((a, b) => opts.sort === 'old' ? a.date.localeCompare(b.date) : opts.sort === 'low' ? amt(a) - amt(b) : opts.sort === 'high' ? amt(b) - amt(a) : b.date.localeCompare(a.date));
 }

@@ -79,7 +79,7 @@ test('cardStats: gastado, cuotas del mes, pendiente y pagado por tarjeta', () =>
     purchase({ cardId: 'c-papa', total: 90, n: 1, inst: 90, date: '2026-09-01', first: '2026-10' })
   ] });
   const st = cardStats(s, 'c-mia', '2026-10');
-  assert.deepEqual(st, { spentMonth: 300, spentTotal: 300, dueMonth: 100, pendingFuture: 200, pending: 200, paidTotal: 100, pendingUpTo: 0 });
+  assert.deepEqual(st, { spentMonth: 300, spentMonthInst: 100, spentTotal: 300, dueMonth: 100, pendingFuture: 200, pending: 200, paidTotal: 100, pendingUpTo: 0 });
   assert.equal(cardStats(s, 'c-mia', '2026-12').pendingUpTo, 200);
   assert.equal(cardStats(s, 'c-papa', '2026-10').spentMonth, 0);
 });

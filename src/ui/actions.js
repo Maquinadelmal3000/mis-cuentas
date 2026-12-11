@@ -77,7 +77,7 @@ export const actions={
   cf({id}){view.cf=id;render();},
   openCardFilters(){openCardFilters();},
   applycardfilters(){view.cSort=$('card-sort').value;view.cGroup=$('card-group').value;view.cStatus=$('card-status').value;closeSheet();render();},
-  resetcardfilters(){view.cSort='recent';view.cGroup='none';view.cStatus='all';closeSheet();render();},
+  resetcardfilters(){view.cq='';view.cSort='recent';view.cGroup='none';view.cStatus='all';closeSheet();render();},
   cm({id}){view.cm=id;render();},
   calprev(){view.calYm=shiftYm(view.calYm||curYm(),-1);render();},
   calnext(){view.calYm=shiftYm(view.calYm||curYm(),1);render();},

@@ -8,6 +8,7 @@ import { MASKED, maskMoney } from './moneyMask.js';
 import { defFirst, isDraftDirty, openAdd, readDraft, renderAdd, syncCalc } from './views/addForm.js';
 import { handleBackupFile } from './views/backup.js';
 import { listBoxHtml } from './views/list.js';
+import { cardsBuysList } from './views/cards.js';
 import { pad, todayS } from '../utils/dates.js';
 import { num } from '../utils/format.js';
 
@@ -16,6 +17,7 @@ import { num } from '../utils/format.js';
 function onInput(e){
   const id=e.target.id;
   if(MASKED.indexOf(id)>-1)maskMoney(e.target,e);
+  if(id==='cq'){view.cq=e.target.value;const bx=document.getElementById('buybox');if(bx)bx.innerHTML=cardsBuysList();return;}
   if(id==='q'){view.q=e.target.value;const bx=document.getElementById('listbox');if(bx)bx.innerHTML=listBoxHtml();return;}
   if(!ui.draft||ui.draft.mode!=='card'||!['f-amt','f-n','f-inst'].includes(id))return;
   const d=ui.draft,g=x=>document.getElementById(x);

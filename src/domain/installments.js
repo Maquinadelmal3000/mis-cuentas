@@ -65,6 +65,7 @@ export function cardStats(state, id, ym) {
   const ps = state.purchases.filter(p => p.cardId === id), cs = cuotas(state).filter(c => c.p.cardId === id);
   return {
     spentMonth: sum(ps.filter(p => p.date.startsWith(ym)).map(p => p.total)),
+    spentMonthInst: sum(ps.filter(p => p.date.startsWith(ym)).map(p => p.inst)),
     spentTotal: sum(ps.map(p => p.total)),
     dueMonth: sum(cs.filter(c => c.due === ym).map(c => c.amount)),
     pendingFuture: sum(cs.filter(c => c.due > ym && !c.done).map(c => c.amount)),

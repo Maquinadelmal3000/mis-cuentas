@@ -478,3 +478,7 @@ html, body {
   .stats3 .v { font-size: 9px; }
   .chead { padding-left: 12px; padding-right: 12px; }
 }
+
+.buy-tools{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.buy-tools .search{flex:1;min-width:0;margin:0}
+.buy-tools .btn{flex:none;white-space:nowrap}

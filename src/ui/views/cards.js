@@ -26,7 +26,7 @@ export function cardsSummary(all){
     const st=cardStats(S(),cd.id,ym);
     h+=`<div class="block card" style="--kc:${kindColor(cd.kind)};margin-top:12px">
       <button class="chead" data-act="cdet" data-id="${cd.id}"><span class="cn">${esc(cd.name)}<small>${KINDS[cd.kind]}</small></span><span class="debt">debes <b class="neg">${fmt(st.pending)}</b> ›</span></button>
-      <div class="stats3"><div><div class="v neg">${fmt(st.spentMonth)}</div><div class="l">Gastado este mes</div></div>
+      <div class="stats3"><div><div class="v neg">${fmt(st.spentMonthInst)}</div><div class="l">Cuotas de compras nuevas</div></div>
       <div><div class="v neg">${fmt(st.dueMonth)}</div><div class="l">Cuotas del mes</div></div>
       <div><div class="v neg">${fmt(st.pendingFuture)}</div><div class="l">Cuotas pendientes futuras</div></div></div>
       ${isManual(S())&&st.pendingUpTo>0?`<div style="padding:0 16px 14px"><button class="btn sm ${ui.armPay===cd.id?'':'alt'}" data-act="paycard" data-id="${cd.id}">${ui.armPay===cd.id?'¿Confirmar pago?':'Pagar '+fmt(st.pendingUpTo)+' hasta '+esc(monthShort(ym))}</button></div>`:''}</div>`;
@@ -98,8 +98,15 @@ function purchaseGroup(p){
 
 export function cardsBuys(){
   if(view.cf!=='all'&&!cardOf(S(),view.cf))view.cf='all';
-  let h=`<div class="buy-toolbar"><div class="filters" role="group" aria-label="Filtrar por tarjeta"><button class="chip" aria-pressed="${view.cf==='all'}" data-act="cf" data-id="all">Todas</button>${S().cards.map(c=>`<button class="chip" aria-pressed="${view.cf===c.id}" data-act="cf" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div><button class="iconbtn" data-act="openCardFilters" aria-label="Filtrar y ordenar">${ICON.set}</button></div>`;
-  let ps=S().purchases.filter(p=>view.cf==='all'||p.cardId===view.cf).map(p=>{
+  let h=`<div class="buy-toolbar"><div class="filters" role="group" aria-label="Filtrar por tarjeta"><button class="chip" aria-pressed="${view.cf==='all'}" data-act="cf" data-id="all">Todas</button>${S().cards.map(c=>`<button class="chip" aria-pressed="${view.cf===c.id}" data-act="cf" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div></div>`;
+  h+=`<div class="buy-tools"><div class="search"><span class="si">${ICON.search}</span><input id="cq" type="search" placeholder="Buscar compra" value="${esc(view.cq||'')}" aria-label="Buscar compras"></div><button class="btn alt sm" data-act="openCardFilters">Filtrar y ordenar${(view.cSort!=='recent'||view.cGroup!=='none'||view.cStatus!=='all')?' •':''}</button></div><div id="buybox">${cardsBuysList()}</div>`;
+  return h;
+}
+
+export function cardsBuysList(){
+  let h='';
+  const cq=(view.cq||'').trim().toLowerCase();
+  let ps=S().purchases.filter(p=>view.cf==='all'||p.cardId===view.cf).filter(p=>!cq||(pLabel(p)+' '+(catOf(p)||'')+' '+cardName(S(),p.cardId)).toLowerCase().includes(cq)).map(p=>{
     const all=cuotas(S()).filter(c=>c.p.id===p.id),paidN=all.filter(c=>c.done).length,remaining=purchaseRemaining(S(),p),dueNow=all.some(c=>c.due<=view.ym&&!c.done);
     return {p,all,paidN,remaining,dueNow,pendingN:all.filter(c=>!c.done).length};
   });

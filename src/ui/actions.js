@@ -121,6 +121,7 @@ export const actions={
   groupdet({id}){ui.sheetCtx=null;openGroupDetail(id);},
   hm({id}){view.hm=id;render();},
   gotab({id}){view.ym=curYm();navigateTab(id);},
+  gotabmonth({id}){navigateTab(id);},
   catdet({id}){ui.sheetCtx=null;openCatDetail(id);},
   cdet({id}){openCardDetail(id);},
   close(){if(isDraftDirty()&&!(typeof window.confirm==='function'?window.confirm('Tenés cambios sin guardar. ¿Descartarlos?'):true))return;ui.draft=null;ui.sheetCtx=null;ui.wipeArm=false;closeSheet();},

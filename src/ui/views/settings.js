@@ -10,7 +10,7 @@ import { esc, fmt, fmtIn, num } from '../../utils/format.js';
 export function openSetup(){
   openSheet(`<h2>Antes de empezar</h2>
   <div class="hint" style="margin:0 0 4px">Escribe cuánta plata tienes hoy (efectivo, débito y lo que tengas disponible). Es el punto de partida: los movimientos que registres después, con la fecha que sea, suman o restan a esta plata.</div>
-  <div class="field"><label for="s-open">Plata que tienes hoy</label><input class="inp amount" id="s-open" inputmode="decimal" placeholder="0.00"></div>
+  <div class="field"><label for="s-open">Plata que tienes hoy</label><input class="inp amount" id="s-open" inputmode="decimal" placeholder="0,00"></div>
   <div class="actions"><button class="btn" data-act="startapp">Empezar</button></div>`);
 }
 

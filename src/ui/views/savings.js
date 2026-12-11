@@ -1,7 +1,7 @@
 /** Pantalla de proyección de ahorro. No genera movimientos contables. */
 import { savingMonth, savingsWindow, savingsHorizon, selectedSavings, planOf, variableAverage } from '../../domain/savings.js';
 import { monthName } from '../../utils/dates.js';
-import { esc, fmt, fmtIn, num } from '../../utils/format.js';
+import { cap, esc, fmt, fmtIn, num } from '../../utils/format.js';
 import { S, ctx, view } from '../ctx.js';
 import { $app, openSheet, closeSheet } from '../dom.js';
 import { head } from '../widgets.js';
@@ -27,7 +27,7 @@ export function renderSavings() {
   for(const r of rows){
     const checked=selected.includes(r.ym), label=r.status==='real'?'Real':r.status==='mixto'?'Actual · estimado':'Proyectado';
     h+=`<div class="saving-row"><button class="saving-check" data-act="savingselect" data-id="${r.ym}" aria-pressed="${checked}" aria-label="${checked?'Quitar':'Seleccionar'} ${esc(monthName(r.ym))}">${checked?'☑':'□'}</button>
-      <div class="saving-main"><b>${esc(monthName(r.ym))}</b><small>${label}</small>
+      <div class="saving-main"><b>${esc(cap(monthName(r.ym)))}</b><small>${label}</small>
       <small>Ingresos ${fmt(r.income)} · Gastos ${fmt(r.expenses)}</small></div>
       <div class="saving-side"><b class="${r.available>=0?'pos':'neg'}">${fmt(r.available)}</b><button class="link" data-act="savingedit" data-id="${r.ym}" ${r.status==='real'?'disabled title="Los meses cerrados reflejan los movimientos registrados"':''}>${r.status==='real'?'Cerrado':'Ajustar'}</button></div></div>`;
   }
@@ -75,7 +75,7 @@ export function openSavingEdit(ym){
     <div class="field"><label for="sav-expense">Gasto extraordinario previsto</label><input class="inp" id="sav-expense" inputmode="decimal" value="${fmtIn(ov.extraExpense||0)}"></div>
     <div class="hint">Cuotas ya previstas para el mes: ${fmt(r.installments)}. No las agregues otra vez como gasto extraordinario.</div>
     <div class="err" id="sav-err" role="alert"></div>
-    <div class="actions"><button class="btn" data-act="savingsave">Guardar ajuste</button></div>`);
+    <div class="actions"><button class="btn alt" data-act="close">Cancelar</button><button class="btn" data-act="savingsave">Guardar ajuste</button></div>`);
 }
 export function saveSavingEdit(){
   if(!editingSavingYm)return;

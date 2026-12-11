@@ -79,14 +79,14 @@ export function renderAdd(){
     <button data-act="dmode" data-id="in" aria-pressed="${m==='in'}">Ingreso</button>
     <button data-act="dmode" data-id="out" aria-pressed="${m==='out'}">Gasto</button>
     ${ed?'':`<button data-act="dmode" data-id="card" aria-pressed="${isCard}">Con tarjeta</button>`}</div>`}`;
-  if(!isCard)h+=`<div class="amtbox ${tone}"><label for="f-amt">Monto</label><div class="amtin"><span>$</span><input id="f-amt" inputmode="decimal" placeholder="0.00" value="${esc(ui.draft.amount)}"></div></div>`;
+  if(!isCard)h+=`<div class="amtbox ${tone}"><label for="f-amt">Monto</label><div class="amtin"><span>$</span><input id="f-amt" inputmode="decimal" placeholder="0,00" value="${esc(ui.draft.amount)}"></div></div>`;
   if(isCard){
     h+=`<div class="field"><div class="lab">Tarjeta</div><div class="chips">${S().cards.map(c=>`<button class="chip" aria-pressed="${ui.draft.cardId===c.id}" data-act="dcard" data-id="${c.id}">${esc(c.name)}</button>`).join('')||'<span class="hint">Primero agrega una tarjeta en la pestaña Tarjetas.</span>'}</div></div>
     <div class="field"><div class="lab">Cuotas (meses)</div>
       <div class="stepper"><button data-act="nstep" data-id="-1" aria-label="Menos cuotas">−</button><input id="f-n" inputmode="numeric" value="${ui.draft.n}" aria-label="Número de cuotas"><button data-act="nstep" data-id="1" aria-label="Más cuotas">+</button></div>
       <div class="chips" style="margin-top:8px">${[1,3,6,12,24].map(n=>`<button class="chip" aria-pressed="${ui.draft.n===n}" data-act="dn" data-id="${n}">${n}</button>`).join('')}</div></div>
-    <div class="cols"><div class="amtbox out"><label for="f-amt">Total de la compra</label><div class="amtin sm"><span>$</span><input id="f-amt" inputmode="decimal" placeholder="0.00" value="${esc(ui.draft.amount)}"></div></div>
-    <div class="amtbox out"><label for="f-inst">Valor de la cuota</label><div class="amtin sm"><span>$</span><input id="f-inst" inputmode="decimal" placeholder="0.00" value="${esc(ui.draft.inst)}"></div></div></div>
+    <div class="cols"><div class="amtbox out"><label for="f-amt">Total de la compra</label><div class="amtin sm"><span>$</span><input id="f-amt" inputmode="decimal" placeholder="0,00" value="${esc(ui.draft.amount)}"></div></div>
+    <div class="amtbox out"><label for="f-inst">Valor de la cuota</label><div class="amtin sm"><span>$</span><input id="f-inst" inputmode="decimal" placeholder="0,00" value="${esc(ui.draft.inst)}"></div></div></div>
     <div class="hint">Escribe el total o la cuota: el otro valor se calcula solo. Si tu cuota tiene intereses, escribe la cuota.</div>`;
     if(!ui.draft.tplOnly)h+=`<div class="field"><label for="f-first">Mes de la primera cuota</label><select class="inp" id="f-first">${monthOptions(ui.draft.first)}</select></div>`;
   }

@@ -10,6 +10,7 @@ import { sum } from '../utils/math.js';
 import { cash, committed, isCommitted, workdays, fixedFor } from './cash.js';
 import { cuotas, isManual } from './installments.js';
 import { expenses, ingresos } from './reports.js';
+import { isCardSettlement } from './accessors.js';
 
 /** Cifras de la pantalla Hoy. */
 export function homeSummary(state) {
@@ -36,7 +37,7 @@ export function monthSummary(state, ym, basis, mode) {
   return {
     ym, mode, basis, out, inn,
     tIn: sum(inn.map(i => i.amount)), tOut: sum(out.map(i => i.amount)),
-    contado: sum(state.tx.filter(t => t.type === 'out' && t.date.startsWith(ym)).map(t => t.amount)),
+    contado: sum(state.tx.filter(t => t.type === 'out' && !isCardSettlement(t) && t.date.startsWith(ym)).map(t => t.amount)),
     compras: sum(state.purchases.filter(p => p.date.startsWith(ym)).map(p => p.total)),
     cuotasMes: sum(cm.map(x => x.amount)),
     pagadas: sum(cm.filter(x => x.done).map(x => x.amount))

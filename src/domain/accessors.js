@@ -12,3 +12,6 @@ export const pLabel = p => p.note || p.cat || ('Compra con tarjeta · ' + daySho
 
 /** Grupo de una categoría; si no tiene grupo (o el grupo ya no existe) devuelve la propia categoría. */
 export const groupOf = (state, c) => (state.catGroups[c] && state.groups.includes(state.catGroups[c])) ? state.catGroups[c] : c;
+
+/** True when a cash transaction records settlement of a credit-card statement, not a new consumption. */
+export const isCardSettlement = t => String(t?.cat || '').trim().toLocaleLowerCase('es-AR') === 'tarjetas';

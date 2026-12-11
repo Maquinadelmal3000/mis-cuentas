@@ -1,6 +1,6 @@
 /** Pantalla Análisis: resumen, categorías, evolución y deudas; detalle por categoría y grupo. */
 import { KINDS, PALETTE } from '../../config/constants.js';
-import { groupOf } from '../../domain/accessors.js';
+import { groupOf, isCardSettlement } from '../../domain/accessors.js';
 import { accumulatedSum, expenses, groupBy, ingresos } from '../../domain/reports.js';
 import { cardDebts, monthSummary } from '../../domain/summary.js';
 import { cuotas } from '../../domain/installments.js';
@@ -24,7 +24,7 @@ export function histHtml(fn){
 }
 
 const monthFlows = ym => {
-  const cash = sum(S().tx.filter(t => t.type === 'out' && t.date.startsWith(ym)).map(t => t.amount));
+  const cash = sum(S().tx.filter(t => t.type === 'out' && !isCardSettlement(t) && t.date.startsWith(ym)).map(t => t.amount));
   const card = sum(cuotas(S()).filter(x => x.due === ym).map(x => x.amount));
   return { cash, card, total: cash + card };
 };
@@ -39,14 +39,14 @@ export function anSummary(c){
   let h=`<div class="sh" style="margin-top:4px"><h2>Tu flujo del mes</h2></div>
     <div class="hint" style="margin:0 2px 12px">Separá el dinero que ya gastaste de lo que tenés que pagar con tus tarjetas.</div>
     <div class="analysis-metrics">
-      <div class="metric-card"><span>Gastos en efectivo</span><b class="pos">${fmt(flows.cash)}</b><small>Salió de tu dinero disponible</small></div>
-      <div class="metric-card"><span>Tarjetas este mes</span><b style="color:var(--blue,#68a8ff)">${fmt(flows.card)}</b><small>Consumos y cuotas a pagar</small></div>
+      <div class="metric-card"><span>Gastos en efectivo</span><b class="neg">${fmt(flows.cash)}</b><small>Salió de tu dinero disponible</small></div>
+      <div class="metric-card"><span>Tarjetas este mes</span><b class="neg">${fmt(flows.card)}</b><small>Consumos y cuotas a pagar</small></div>
     </div>
     <div class="row block" style="width:100%;text-align:left;margin-top:12px"><span class="ico">${ICON.card||ICON.up}</span><div class="main"><div class="t">Compromisos futuros</div><div class="s">Cuotas de los próximos meses</div></div><div class="amt">${fmt(future)}</div><span>›</span></div>
-    <div class="block" style="margin-top:12px"><div class="lbl2">Consumo y pagos comprometidos en ${esc(monthOnly(ym))}</div><div class="big2">${fmt(total)}</div>
-      <div class="stackbar" role="img" aria-label="Efectivo ${Math.round(cashPct)}%, tarjetas ${Math.round(100-cashPct)}%"><i style="width:${cashPct}%;background:var(--in)"></i><i style="width:${100-cashPct}%;background:var(--blue,#68a8ff)"></i></div>
-      <div class="line"><span><span class="dot" style="background:var(--in)"></span> Efectivo</span><b>${fmt(flows.cash)} · ${Math.round(cashPct)}%</b></div>
-      <div class="line"><span><span class="dot" style="background:var(--blue,#68a8ff)"></span> Tarjetas este mes</span><b>${fmt(flows.card)} · ${Math.round(100-cashPct)}%</b></div>
+    <div class="block" style="margin-top:12px"><div class="lbl2">Consumo y pagos comprometidos en ${esc(monthOnly(ym))}</div><div class="big2 neg">${fmt(total)}</div>
+      <div class="stackbar" role="img" aria-label="Efectivo ${Math.round(cashPct)}%, tarjetas ${Math.round(100-cashPct)}%"><i style="width:${cashPct}%;background:var(--out)"></i><i style="width:${100-cashPct}%;background:var(--out);opacity:.55"></i></div>
+      <div class="line"><span><span class="dot" style="background:var(--out)"></span> Efectivo</span><b>${fmt(flows.cash)} · ${Math.round(cashPct)}%</b></div>
+      <div class="line"><span><span class="dot" style="background:var(--out);opacity:.55"></span> Tarjetas este mes</span><b>${fmt(flows.card)} · ${Math.round(100-cashPct)}%</b></div>
       <div class="note">Este total combina gastos al contado y compromisos de tarjetas del mes. No incluye tu sueldo ni vuelve a contar el pago del resumen.</div>
     </div>
     <div class="sh"><h2>Promedio de los últimos 3 meses</h2></div>
@@ -66,10 +66,10 @@ export function anCats(c){
   let h=`<div class="sh" style="margin-top:4px"><h2>Gastos por categoría</h2></div><div class="hint" style="margin:0 2px 12px">Cada categoría separa lo que pagaste al contado de lo que corresponde a tarjetas este mes.</div>
     <div class="seg" role="group"><button data-act="dim" data-id="cat" aria-pressed="${view.dim!=='group'}">Por categoría</button><button data-act="dim" data-id="group" aria-pressed="${view.dim==='group'}">Por grupo</button></div>`;
   if(!groups.length)return h+`<div class="panel" style="margin-top:14px"><div class="empty">No hay gastos este mes.</div></div>`;
-  h+=`<div class="block" style="margin-top:12px"><div class="lbl2">Total del mes</div><div class="big2">${fmt(total)}</div><div class="legend"><span><span class="dot" style="background:var(--in)"></span> Efectivo</span><span><span class="dot" style="background:var(--blue,#68a8ff)"></span> Tarjeta</span></div></div><div class="panel" style="margin-top:12px">`;
+  h+=`<div class="block" style="margin-top:12px"><div class="lbl2">Total del mes</div><div class="big2 neg">${fmt(total)}</div><div class="legend"><span><span class="dot" style="background:var(--out)"></span> Efectivo</span><span><span class="dot" style="background:var(--blue,#68a8ff)"></span> Tarjeta</span></div></div><div class="panel" style="margin-top:12px">`;
   groups.forEach(([cat,v])=>{
     const cashPct=v.total?v.cash/v.total*100:0;
-    h+=`<div class="row" style="display:block;padding:13px 15px"><div class="rtop"><span class="rn">${esc(cat)}</span><b class="amt">${fmt(v.total)}</b></div><div class="stackbar" style="margin:9px 0 7px"><i style="width:${cashPct}%;background:var(--in)"></i><i style="width:${100-cashPct}%;background:var(--blue,#68a8ff)"></i></div><div class="line"><span><span class="dot" style="background:var(--in)"></span> Efectivo</span><b>${fmt(v.cash)}</b></div><div class="line"><span><span class="dot" style="background:var(--blue,#68a8ff)"></span> Tarjeta</span><b>${fmt(v.card)}</b></div></div>`;
+    h+=`<div class="row" style="display:block;padding:13px 15px"><div class="rtop"><span class="rn">${esc(cat)}</span><b class="amt neg">${fmt(v.total)}</b></div><div class="stackbar" style="margin:9px 0 7px"><i style="width:${cashPct}%;background:var(--out)"></i><i style="width:${100-cashPct}%;background:var(--out);opacity:.55"></i></div><div class="line"><span><span class="dot" style="background:var(--out)"></span> Efectivo</span><b>${fmt(v.cash)}</b></div><div class="line"><span><span class="dot" style="background:var(--blue,#68a8ff)"></span> Tarjeta</span><b>${fmt(v.card)}</b></div></div>`;
   });
   return h+`</div>`;
 }
@@ -80,15 +80,15 @@ export function anEvo(c){
   const maxCash=Math.max(1,...data.map(x=>x.cash)),maxCard=Math.max(1,...data.map(x=>x.card));
   const avgCash=sum(data.slice(-3).map(x=>x.cash))/3,avgCard=sum(data.slice(-3).map(x=>x.card))/3;
   let h=`<div class="sh" style="margin-top:4px"><h2>Evolución de tus gastos</h2></div><div class="hint" style="margin:0 2px 12px">Compará cómo cambiaron tus gastos en efectivo y tus compromisos con tarjetas.</div>
-    <div class="block"><div class="rtop"><b>Gasto en efectivo</b><span class="amt">Prom. 3 meses: ${fmt(avgCash)}</span></div><div class="trend">`;
-  data.forEach(d=>h+=`<div class="m"><div class="bars"><i style="height:${d.cash/maxCash*100}%;background:var(--in);width:25px"></i></div><small>${esc(monthShort(d.m))}</small><div class="s">${fmtNum(d.cash,0)}</div></div>`);
-  h+=`</div></div><div class="block" style="margin-top:12px"><div class="rtop"><b>Compromisos en tarjetas</b><span class="amt">Prom. 3 meses: ${fmt(avgCard)}</span></div><div class="trend">`;
-  data.forEach(d=>h+=`<div class="m"><div class="bars"><i style="height:${d.card/maxCard*100}%;background:var(--blue,#68a8ff);width:25px"></i></div><small>${esc(monthShort(d.m))}</small><div class="s">${fmtNum(d.card,0)}</div></div>`);
+    <div class="block"><div class="rtop"><b class="neg">Gasto en efectivo</b><span class="amt neg">Prom. 3 meses: ${fmt(avgCash)}</span></div><div class="trend">`;
+  data.forEach(d=>h+=`<div class="m"><div class="bars"><i style="height:${d.cash/maxCash*100}%;background:var(--out);width:25px"></i></div><small>${esc(monthShort(d.m))}</small><div class="s">${fmtNum(d.cash,0)}</div></div>`);
+  h+=`</div></div><div class="block" style="margin-top:12px"><div class="rtop"><b class="neg">Compromisos en tarjetas</b><span class="amt neg">Prom. 3 meses: ${fmt(avgCard)}</span></div><div class="trend">`;
+  data.forEach(d=>h+=`<div class="m"><div class="bars"><i style="height:${d.card/maxCard*100}%;background:var(--out);opacity:.55;width:25px"></i></div><small>${esc(monthShort(d.m))}</small><div class="s">${fmtNum(d.card,0)}</div></div>`);
   h+=`</div></div><div class="sh"><h2>Próximos meses</h2></div><div class="panel">`;
   const future=cuotas(S()).filter(x=>x.due>c.ym).reduce((a,x)=>(a[x.due]=(a[x.due]||0)+x.amount,a),{});
   const next=Object.entries(future).sort((a,b)=>a[0].localeCompare(b[0])).slice(0,6);
   if(!next.length)h+=`<div class="empty">No tenés cuotas futuras registradas.</div>`;
-  next.forEach(([m,v])=>h+=`<div class="row"><div class="main"><div class="t">${esc(cap(monthOnly(m)))}</div><div class="s">Cuotas pendientes de ese mes</div></div><div class="amt">${fmt(v)}</div></div>`);
+  next.forEach(([m,v])=>h+=`<div class="row"><div class="main"><div class="t">${esc(cap(monthOnly(m)))}</div><div class="s">Cuotas pendientes de ese mes</div></div><div class="amt neg">${fmt(v)}</div></div>`);
   return h+`</div>`;
 }
 

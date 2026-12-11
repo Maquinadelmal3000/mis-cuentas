@@ -2,7 +2,7 @@
 import { dayShort, curYm } from '../utils/dates.js';
 import { sum } from '../utils/math.js';
 import { cuotas } from './installments.js';
-import { cardName, catOf, pLabel } from './accessors.js';
+import { cardName, catOf, pLabel, isCardSettlement } from './accessors.js';
 
 /**
  * Gastos de un mes. basis 'cuota' cuenta las cuotas que vencen ese mes; 'total' cuenta la compra completa en su mes.
@@ -10,7 +10,7 @@ import { cardName, catOf, pLabel } from './accessors.js';
  */
 export function expenses(state, ym, basis) {
   const items = [];
-  state.tx.forEach(t => { if (t.type === 'out' && t.date.startsWith(ym)) items.push({ date: t.date, when: dayShort(t.date), cat: t.cat, amount: t.amount, label: t.note || t.cat, sub: 'Al contado' }); });
+  state.tx.forEach(t => { if (t.type === 'out' && !isCardSettlement(t) && t.date.startsWith(ym)) items.push({ date: t.date, when: dayShort(t.date), cat: t.cat, amount: t.amount, label: t.note || t.cat, sub: 'Al contado' }); });
   if (basis === 'total') {
     state.purchases.forEach(p => { if (p.date.startsWith(ym)) items.push({ date: p.date, when: dayShort(p.date), cat: catOf(p), amount: p.total, label: pLabel(p), sub: cardName(state, p.cardId) + ' · compra completa en ' + p.n + (p.n > 1 ? ' cuotas' : ' cuota') }); });
   } else {
@@ -33,7 +33,7 @@ export function accumulatedSum(state, catMode, basis, fn) {
   let a = [];
   if (catMode === 'in') a = state.tx.filter(t => t.type === 'in').map(t => ({ cat: t.cat, amount: t.amount }));
   else {
-    a = state.tx.filter(t => t.type === 'out').map(t => ({ cat: t.cat, amount: t.amount }));
+    a = state.tx.filter(t => t.type === 'out' && !isCardSettlement(t)).map(t => ({ cat: t.cat, amount: t.amount }));
     if (basis === 'total') state.purchases.forEach(p => a.push({ cat: catOf(p), amount: p.total }));
     else cuotas(state).forEach(c => { if (c.due <= curYm()) a.push({ cat: catOf(c.p), amount: c.amount }); });
   }

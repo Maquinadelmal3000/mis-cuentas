@@ -14,4 +14,9 @@ export const pLabel = p => p.note || p.cat || ('Compra con tarjeta · ' + daySho
 export const groupOf = (state, c) => (state.catGroups[c] && state.groups.includes(state.catGroups[c])) ? state.catGroups[c] : c;
 
 /** True when a cash transaction records settlement of a credit-card statement, not a new consumption. */
-export const isCardSettlement = t => String(t?.cat || '').trim().toLocaleLowerCase('es-AR') === 'tarjetas';
+export const isCardSettlement = t => {
+  // En los registros históricos la categoría aparece como “Tarjeta” o “Tarjetas”.
+  // Ambos nombres identifican el pago del resumen, no un consumo nuevo.
+  const category = String(t?.cat || '').trim().toLocaleLowerCase('es-AR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return category === 'tarjeta' || category === 'tarjetas';
+};

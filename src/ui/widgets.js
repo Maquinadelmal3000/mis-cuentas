@@ -1,5 +1,5 @@
 /** Piezas de interfaz reutilizables: encabezado, selector de mes, pestañas, filas de movimientos y listas agrupadas. */
-import { cardName, pLabel } from '../domain/accessors.js';
+import { cardName, pLabel, isCardSettlement } from '../domain/accessors.js';
 import { isManual } from '../domain/installments.js';
 import { listMovements } from '../domain/movements.js';
 import { S, syncStatus, view } from './ctx.js';
@@ -24,7 +24,7 @@ export const sumLine=(i,o)=>`<div class="sumline"><span><b class="pos">+${fmt(i)
 export function txRow(t){
   const inn=t.type==='in';
   return `<button class="row" data-act="dtx" data-id="${t.id}"><span class="ico ${inn?'in':'out'}">${inn?ICON.down:ICON.up}</span>
-  <div class="main"><div class="t">${esc(t.cat)}</div><div class="s">${t.note?esc(t.note)+' · ':''}${inn?'Ingreso':'Al contado'}</div></div>
+  <div class="main"><div class="t">${esc(t.cat)}</div><div class="s">${t.note?esc(t.note)+' · ':''}${inn?'Ingreso':(isCardSettlement(t)?'Pago de tarjeta · no computa como gasto':'Al contado')}</div></div>
   <div class="amt ${inn?'pos':'neg'}">${inn?'+':'-'}${fmt(t.amount)}</div></button>`;
 }
 
